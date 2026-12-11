@@ -45,7 +45,7 @@ struct TerminalViewLayoutTests {
     let identity = Identity(components: [.named("TerminalViewLifecycleRoot")])
     let runLoop = SwiftTUIRuntime.RunLoop(
       rootIdentity: identity,
-      presentationSurface: ClipboardTerminalHost(),
+      host: ClipboardTerminalHost(),
       terminalInputReader: input,
       signalReader: ClipboardSignalReader(),
       stateContainer: StateContainer(initialState: 0, invalidationIdentities: [identity]),
@@ -78,7 +78,7 @@ struct TerminalViewLayoutTests {
     let identity = Identity(components: [.named("TerminalContentRoot")])
     let state = StateContainer(initialState: 0, invalidationIdentities: [identity])
     let runLoop = SwiftTUIRuntime.RunLoop(
-      rootIdentity: identity, presentationSurface: host, terminalInputReader: input,
+      rootIdentity: identity, host: host, terminalInputReader: input,
       signalReader: ClipboardSignalReader(), stateContainer: state,
       focusTracker: FocusTracker(invalidationIdentities: [identity]),
       proposal: ProposedSize(width: 8, height: 2), exitKeyBindings: .none,
@@ -120,7 +120,7 @@ struct TerminalViewLayoutTests {
     let received = Mutex<[TerminalNotification]>([])
     let signal = ConditionSignal()
     let loop = SwiftTUIRuntime.RunLoop(
-      rootIdentity: identity, presentationSurface: host, terminalInputReader: input,
+      rootIdentity: identity, host: host, terminalInputReader: input,
       signalReader: ClipboardSignalReader(), stateContainer: state,
       focusTracker: FocusTracker(invalidationIdentities: [identity]),
       proposal: .init(width: 20, height: 4), exitKeyBindings: .none,
@@ -165,7 +165,7 @@ struct TerminalViewLayoutTests {
     let rootIdentity = Identity(components: [.named("TerminalViewClipboardRoot")])
     let runLoop = SwiftTUIRuntime.RunLoop(
       rootIdentity: rootIdentity,
-      presentationSurface: host,
+      host: host,
       terminalInputReader: inputReader,
       signalReader: ClipboardSignalReader(),
       stateContainer: StateContainer(
@@ -331,8 +331,8 @@ private final class EventingTerminalSession: TerminalSession, Sendable {
   }
 }
 
-private final class ClipboardTerminalHost: PresentationSurface,
-  ClipboardWritingPresentationSurface,
+private final class ClipboardTerminalHost: TerminalHost,
+  ClipboardWritingHost,
   Sendable
 {
   var surfaceSize: CellSize { .init(width: 8, height: 2) }
@@ -343,12 +343,12 @@ private final class ClipboardTerminalHost: PresentationSurface,
   let frameSignal = ConditionSignal()
   var text: String { frameStorage.withLock { $0 } }
 
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     frameStorage.withLock {
       $0 = surface.cells.map { String($0.map(\.character)) }.joined(separator: "\n")
     }
     frameSignal.notify()
-    return TerminalPresentationMetrics(linesTouched: surface.size.height)
+    return HostOutputMetrics(linesTouched: surface.size.height)
   }
 
   /// Notified after every clipboard write, so a test can await a clipboard
@@ -359,9 +359,9 @@ private final class ClipboardTerminalHost: PresentationSurface,
     clipboardWritesStorage.withLock { $0 }
   }
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
-  func write(_: String) throws {}
+  func enterSession() throws {}
+  func exitSession() throws {}
+  func writeInvalidatingBaseline(_: String) throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
 
