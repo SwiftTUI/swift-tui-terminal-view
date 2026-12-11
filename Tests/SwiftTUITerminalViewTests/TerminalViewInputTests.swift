@@ -257,7 +257,7 @@ private func makeTerminalViewRunLoop<Content: View>(
     rootIdentity: rootIdentity,
     presentationSurface: harness.host,
     terminalInputReader: harness.input,
-    stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
+    sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [rootIdentity]),
     focusTracker: harness.focusTracker,
     proposal: ProposedSize(width: 20, height: 4),
     exitKeyBindings: .none,
