@@ -48,7 +48,7 @@ struct TerminalViewLayoutTests {
       host: ClipboardTerminalHost(),
       terminalInputReader: input,
       signalReader: ClipboardSignalReader(),
-      stateContainer: StateContainer(initialState: 0, invalidationIdentities: [identity]),
+      sceneStateStore: SceneStateStore(initialState: 0, invalidationIdentities: [identity]),
       focusTracker: FocusTracker(invalidationIdentities: [identity]),
       proposal: ProposedSize(width: 7, height: 3),
       exitKeyBindings: .none,
@@ -76,10 +76,10 @@ struct TerminalViewLayoutTests {
     let input = ClipboardTerminalInputReader()
     let host = ClipboardTerminalHost()
     let identity = Identity(components: [.named("TerminalContentRoot")])
-    let state = StateContainer(initialState: 0, invalidationIdentities: [identity])
+    let state = SceneStateStore(initialState: 0, invalidationIdentities: [identity])
     let runLoop = SwiftTUIRuntime.RunLoop(
       rootIdentity: identity, host: host, terminalInputReader: input,
-      signalReader: ClipboardSignalReader(), stateContainer: state,
+      signalReader: ClipboardSignalReader(), sceneStateStore: state,
       focusTracker: FocusTracker(invalidationIdentities: [identity]),
       proposal: ProposedSize(width: 8, height: 2), exitKeyBindings: .none,
       viewBuilder: { value, _ in
@@ -116,12 +116,12 @@ struct TerminalViewLayoutTests {
     let input = ClipboardTerminalInputReader()
     let host = ClipboardTerminalHost()
     let identity = Identity(components: [.named("NotificationRoot")])
-    let state = StateContainer(initialState: 0, invalidationIdentities: [identity])
+    let state = SceneStateStore(initialState: 0, invalidationIdentities: [identity])
     let received = Mutex<[TerminalNotification]>([])
     let signal = ConditionSignal()
     let loop = SwiftTUIRuntime.RunLoop(
       rootIdentity: identity, host: host, terminalInputReader: input,
-      signalReader: ClipboardSignalReader(), stateContainer: state,
+      signalReader: ClipboardSignalReader(), sceneStateStore: state,
       focusTracker: FocusTracker(invalidationIdentities: [identity]),
       proposal: .init(width: 20, height: 4), exitKeyBindings: .none,
       viewBuilder: { value, _ in
@@ -168,7 +168,7 @@ struct TerminalViewLayoutTests {
       host: host,
       terminalInputReader: inputReader,
       signalReader: ClipboardSignalReader(),
-      stateContainer: StateContainer(
+      sceneStateStore: SceneStateStore(
         initialState: 0,
         invalidationIdentities: [rootIdentity]
       ),

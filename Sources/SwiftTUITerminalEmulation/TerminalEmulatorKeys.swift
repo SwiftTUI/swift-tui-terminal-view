@@ -41,7 +41,7 @@ public struct TerminalEmulatorKey: Sendable, Equatable, Hashable {
   }
 
   public init?(
-    event: KeyEvent,
+    event: Key,
     modifiers: EventModifiers = []
   ) {
     self.init(keyPress: KeyPress(event, modifiers: modifiers))
@@ -181,7 +181,7 @@ public struct TerminalEmulatorKey: Sendable, Equatable, Hashable {
 }
 
 extension TerminalEmulatorKey.Code {
-  fileprivate init?(event: KeyEvent) {
+  fileprivate init?(event: Key) {
     switch event {
     case .character(let character):
       self = .character(character)
