@@ -255,7 +255,7 @@ private func makeTerminalViewRunLoop<Content: View>(
   let rootIdentity = Identity(components: [.named("TerminalViewInputRoot")])
   let runLoop = SwiftTUIRuntime.RunLoop(
     rootIdentity: rootIdentity,
-    presentationSurface: harness.host,
+    host: harness.host,
     terminalInputReader: harness.input,
     stateContainer: StateContainer(initialState: 0, invalidationIdentities: [rootIdentity]),
     focusTracker: harness.focusTracker,
@@ -401,7 +401,7 @@ private final class TerminalViewInputReader: TerminalInputReading {
   func finish() { pair.continuation.finish() }
 }
 
-private final class TerminalViewInputHost: PresentationSurface, ClipboardWritingPresentationSurface,
+private final class TerminalViewInputHost: TerminalHost, ClipboardWritingHost,
   Sendable
 {
   private let clipboardStorage = Mutex<[String]>([])
@@ -421,14 +421,14 @@ private final class TerminalViewInputHost: PresentationSurface, ClipboardWriting
     self.surfaceSize = surfaceSize
   }
 
-  func enableRawMode() throws {}
-  func disableRawMode() throws {}
-  func present(_ surface: RasterSurface) throws -> TerminalPresentationMetrics {
+  func enterSession() throws {}
+  func exitSession() throws {}
+  func present(_ surface: RasterSurface) throws -> HostOutputMetrics {
     frameStorage.withLock { $0 += 1 }
     frameSignal.notify()
-    return TerminalPresentationMetrics(linesTouched: surface.size.height)
+    return HostOutputMetrics(linesTouched: surface.size.height)
   }
-  func write(_: String) throws {}
+  func writeInvalidatingBaseline(_: String) throws {}
   func clearScreen() throws {}
   func moveCursor(to _: CellPoint) throws {}
 }
