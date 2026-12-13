@@ -1,5 +1,5 @@
 {
-  "originHash" : "c5262859d72664873b9eeeff2a60ebc1604b43d6828eb0c7638bf7f63d982d54",
+  "originHash" : "10d5408a3c5948a531014e799f70686dd08941e5f0dbc3c9f6f89a6f520e6797",
   "pins" : [
     {
       "identity" : "swift-argument-parser",
