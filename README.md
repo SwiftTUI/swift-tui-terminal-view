@@ -9,6 +9,9 @@ WASI are not supported.
 
 ## Install
 
+For development on `1.0.0-dev`, use `branch: "1.0.0-dev"` for both packages.
+The version ranges below install the released packages.
+
 ```swift
 .package(url: "https://github.com/SwiftTUI/swift-tui.git", .upToNextMajor(from: "0.21.0")),
 .package(url: "https://github.com/SwiftTUI/swift-tui-terminal-view.git", .upToNextMajor(from: "0.22.0")),
@@ -58,8 +61,7 @@ for input bindings, protocol subsets, limits and custom-session integration.
 Use `swiftly run swift test` or `Scripts/native_gate.sh`. Native gates run the
 suite and verify the public API baseline. See [docs](docs/README.md) for the
 module boundary and development commands. SwiftTUI organization integration
-uses a temporary dependency overlay; public manifests always use tagged HTTPS
-package dependencies.
+uses a temporary dependency overlay. This branch uses public HTTPS URLs.
 
 ## Version compatibility
 

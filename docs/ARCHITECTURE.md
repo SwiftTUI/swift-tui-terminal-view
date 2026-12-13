@@ -29,8 +29,7 @@ regressions live in the framework, while real-process output coverage lives here
 
 Pointer cancellation emits no terminal mouse packet: legacy terminal protocols
 have no cancellation message, and a synthetic release could activate a child
-control. New runtime event kinds map conservatively to cancellation while the
-package remains buildable with its tagged framework dependency.
+control. New runtime event kinds map conservatively to cancellation.
 
 The emulator also owns a bounded history viewport, framed control strings,
 validated Sixel decoding, Kitty direct-transfer image storage and OSC 99
@@ -56,7 +55,7 @@ emulation start/end, snapshot start/end and publication using monotonic
 nanoseconds. Tracing records no payloads and writes synchronously to avoid an
 additional diagnostic backlog. Leave it unset for acceptance timing. Framework
 versions with bounded PTY reads additionally emit queue traces into the same
-directory; the published tagged dependency determines that framework behavior.
+directory.
 The session consumes each chunk through emulation and ordered replies before
 requesting the next one. Its one pending snapshot signal is separate from the
 framework's byte queue and does not itself provide byte backpressure.
@@ -69,5 +68,5 @@ View tests use the `ContractTestRenderer` / `ContractTestContext` adapter over
 It returns committed raster/semantic snapshots and accepts identity, environment
 and invalidation inputs. Private phase trees and graph mutation are outside the
 contract. Diagnostic counts are instrumentation, not fixed performance promises.
-The native manifest selects framework `>= 0.21.0` and `< 1.0.0` through a public
-tagged HTTPS dependency. No coordination checkout or compile-time flag is needed.
+The native manifest selects the public `1.0.0-dev` branch of `swift-tui` over
+HTTPS. No coordination checkout or compile-time flag is needed.
