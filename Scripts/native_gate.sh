@@ -12,7 +12,7 @@ else
 fi
 
 # Structural resolution (script lives at Scripts/): the coordination overlay
-# materializes this repo WITHOUT .git and nested inside the org checkout, so a
+# materializes this repo WITHOUT .git and nested inside the coordination repo's checkout, so a
 # git-toplevel lookup would escape to the wrong root.
 repo_root="$(cd "$(dirname "$script_path")/.." && pwd)"
 

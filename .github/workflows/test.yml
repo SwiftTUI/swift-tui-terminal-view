@@ -3,7 +3,7 @@ name: Test
 # Remote verification of this repo's public contract: SwiftTUITerminalView builds
 # from a fresh clone with native tools only, resolving swift-tui through its
 # public tagged HTTPS dependency, and its test suite and public API baseline
-# pass. This runs the same command as the org root's
+# pass. This runs the same command as the coordination repo's
 # //:swift_tui_terminal_view_native_gate (swiftly-managed `swift test` + API check),
 # so a red here means the org gate would be red too.
 # There is no WASI lane: SwiftTerm and PTY process hosting are unsupported there.
