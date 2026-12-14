@@ -8,6 +8,7 @@ public actor TerminalEmulator {
   private var generation: UInt64 = 0
   private var cachedGrid: ForeignGrid?
   private var viewportTop: Int?
+  private var reservedReflowRow = false
   private var epoch: UInt64 = 0
   private var framer = TerminalControlFramer()
   private var graphics = TerminalGraphicsStore()
@@ -84,6 +85,7 @@ public actor TerminalEmulator {
         }
       }
       if ObjectIdentifier(terminal.buffer) != previousBuffer {
+        releaseReflowRowIfVisible()
         epoch &+= 1
         viewportTop = nil
         cachedGrid = nil
@@ -181,8 +183,24 @@ public actor TerminalEmulator {
     viewportTop = nil
     cachedGrid = nil
     graphics.clear()
+    // SwiftTerm can advance the normal buffer's origin by one past its capacity
+    // when narrowing with zero history (STUI-1260). Give reflow room for that
+    // row, then trim it through the backend so the origin follows the cells.
+    if size.width < terminal.cols && terminal.options.scrollback == 0 {
+      terminal.changeScrollback(1)
+      reservedReflowRow = true
+    }
     terminal.resize(cols: size.width, rows: size.height)
+    releaseReflowRowIfVisible()
     delegate.record(.sizeReported(CellSize(width: terminal.cols, height: terminal.rows)))
+  }
+
+  // SwiftTerm defers normal-buffer reflow while the alternate screen is active.
+  // Restore the limit before the next input chunk or snapshot sees that buffer.
+  private func releaseReflowRowIfVisible() {
+    guard reservedReflowRow, !terminal.isCurrentBufferAlternate else { return }
+    terminal.changeScrollback(0)
+    reservedReflowRow = false
   }
 
   /// Moves the viewport without changing the child's live cursor or display buffer.

@@ -63,23 +63,25 @@ struct EmulatorWrapperTests {
     }
   }
 
-  @Test("a narrowing resize without scrollback keeps scroll-region output off stdout")
-  func narrowingResizeWithoutScrollbackStaysQuiet() async throws {
+  @Test(
+    "a narrowing resize without scrollback reflows and scrolls the region quietly",
+    arguments: [false, true])
+  func narrowingResizeWithoutScrollback(alternate: Bool) async throws {
     let emulator = TerminalEmulator(size: CellSize(width: 18, height: 6), scrollbackLimit: 0)
     let output = try await captureStandardOutput {
       _ = await emulator.feed(Array((String(repeating: "x", count: 60) + "\n").utf8))
+      if alternate { _ = await emulator.feed(Array("\u{1B}[?1049h".utf8)) }
       await emulator.resize(CellSize(width: 9, height: 6))
-      _ = await emulator.feed(Array("\u{1B}[3r\u{1B}[6;1H\n".utf8))
+      if alternate { _ = await emulator.feed(Array("\u{1B}[?1049l".utf8)) }
+      _ = await emulator.feed(Array("\u{1B}[3r\u{1B}[6;1HZ\r\n".utf8))
     }
-    withKnownIssue(
-      """
-      STUI-1260: with no scrollback, SwiftTerm 1.20.0's narrowing reflow \
-      leaves yBase stale, so a later line feed in a scroll region prints "scroll: bottomRow \
-      …" to the host's stdout and skips the scroll (Terminal.swift:6607-6611)
-      """
-    ) {
-      #expect(output == "")
-    }
+    #expect(output == "")
+    let frame = await emulator.captureSnapshot()
+    #expect(frame.retainedRows.count == 6)
+    #expect(frame.firstRow == frame.retainedRows.lowerBound)
+    #expect(
+      frame.grid.cells.map { String($0.map(\.character)) }
+        == ["xxxxxxxxx", "xxxxxxxxx", "xxxxxxxxx", "xxxxxx   ", "Z        ", "         "])
   }
 
   @Test("filtered child sequences keep everything the backend applies")
