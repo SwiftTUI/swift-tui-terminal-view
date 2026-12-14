@@ -187,7 +187,7 @@ struct Wave2RegressionHuntTests {
     // One sequence publishes its net change.
     let pixels = await trackingHuntEmulator()
     #expect(huntMouseModes(await pixels.feed(Array("\u{1B}[?1006;1016h".utf8))) == [.sgr])
-    #expect(await pixels.send(mouse: huntPress) == Array("\u{1B}[<0;32;32M".utf8))
+    #expect(await pixels.send(mouse: huntPress) == Array("\u{1B}[<0;33;33M".utf8))
     let urxvt = await trackingHuntEmulator()
     #expect(huntMouseModes(await urxvt.feed(Array("\u{1B}[?1006;1015h".utf8))).isEmpty)
     #expect(await urxvt.send(mouse: huntPress) == Array("\u{1B}[32;5;3M".utf8))
@@ -224,7 +224,7 @@ struct Wave2RegressionHuntTests {
     #expect(
       huntMouseModes(await emulator.feed(Array("\u{1B}[?1003;1016h".utf8))) == [.anyEvent, .sgr])
     let move = await emulator.send(mouse: .init(kind: .moved, cell: CellPoint(x: 3, y: 1)))
-    #expect(move == Array("\u{1B}[<35;24;16M".utf8))
+    #expect(move == Array("\u{1B}[<35;25;17M".utf8))
     #expect(
       huntMouseModes(await emulator.feed(Array("\u{1B}[?1016;1003l".utf8))) == [
         .disabled, .disabled,

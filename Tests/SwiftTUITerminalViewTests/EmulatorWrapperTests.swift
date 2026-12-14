@@ -259,18 +259,18 @@ struct EmulatorWrapperTests {
       let bytes = await emulator.send(mouse: .init(kind: kind, cell: CellPoint(x: x, y: y)))
       return String(decoding: bytes, as: UTF8.self)
     }
-    #expect(await packet(.down(.primary), 4, 2) == "\u{1B}[<0;32;32M")
-    #expect(await packet(.up(.primary), 4, 2) == "\u{1B}[<0;32;32m")
-    #expect(await packet(.dragged(.primary), 5, 1) == "\u{1B}[<32;40;16M")
-    #expect(await packet(.moved, 4, 2) == "\u{1B}[<35;32;32M")
-    #expect(await packet(.scrolled(deltaX: 0, deltaY: 1), 4, 2) == "\u{1B}[<65;32;32M")
+    #expect(await packet(.down(.primary), 4, 2) == "\u{1B}[<0;33;33M")
+    #expect(await packet(.up(.primary), 4, 2) == "\u{1B}[<0;33;33m")
+    #expect(await packet(.dragged(.primary), 5, 1) == "\u{1B}[<32;41;17M")
+    #expect(await packet(.moved, 4, 2) == "\u{1B}[<35;33;33M")
+    #expect(await packet(.scrolled(deltaX: 0, deltaY: 1), 4, 2) == "\u{1B}[<65;33;33M")
     #expect(await packet(.cancelled, 4, 2).isEmpty)
-    // A child dividing by the reported 8x16 cell recovers the event's cell.
+    // The child subtracts the one-based origin before dividing by the virtual cell size.
     for (x, y) in [(0, 0), (9, 2), (3, 1)] {
       let report = await packet(.down(.primary), x, y)
       let fields = report.dropFirst(3).dropLast().split(separator: ";").compactMap { Int($0) }
-      #expect(fields == [0, x * 8, y * 16], "\(report.dropFirst())")
-      #expect(fields.count == 3 && fields[1] / 8 == x && fields[2] / 16 == y)
+      #expect(fields == [0, x * 8 + 1, y * 16 + 1], "\(report.dropFirst())")
+      #expect(fields.count == 3 && (fields[1] - 1) / 8 == x && (fields[2] - 1) / 16 == y)
     }
   }
 
@@ -311,7 +311,33 @@ struct EmulatorWrapperTests {
       await packet(extreme, .down(.primary), far, 2) == Array("\u{1B}[<0;\(far + 1);3M".utf8))
     _ = await extreme.feed(Array("\u{1B}[?1016h".utf8))
     #expect(
-      await packet(extreme, .down(.primary), far, 2) == Array("\u{1B}[<0;\(Int.max);32M".utf8))
+      await packet(extreme, .down(.primary), far, 2) == Array("\u{1B}[<0;\(Int.max);33M".utf8))
+  }
+
+  @Test("all mouse encodings accept the full cell range")
+  func extremeCoordinates() async {
+    for (encoding, expected) in [
+      (0, [27, 91, 77, 32, 255, 33] as [UInt8]),
+      (1005, [27, 91, 77, 32, 0xDF, 0xBF, 33]),
+      (1006, Array("\u{1B}[<0;\(Int.max - 32);1M".utf8)),
+      (1015, Array("\u{1B}[32;\(Int.max - 32);1M".utf8)),
+      (1016, Array("\u{1B}[<0;\(Int.max);1M".utf8)),
+    ] {
+      let emulator = TerminalEmulator(size: CellSize(width: 10, height: 3))
+      let mode = encoding == 0 ? "" : "\u{1B}[?\(encoding)h"
+      _ = await emulator.feed(Array(("\u{1B}[?1003h" + mode).utf8))
+      let press = await emulator.send(
+        mouse: .init(
+          kind: .down(.primary), cell: CellPoint(x: .max, y: .min)))
+      #expect(press == expected, "encoding \(encoding)")
+      for kind: TerminalEmulatorMouse.Kind in [
+        .up(.primary), .dragged(.primary), .moved, .scrolled(deltaX: 0, deltaY: 1),
+      ] {
+        let packet = await emulator.send(
+          mouse: .init(kind: kind, cell: CellPoint(x: .min, y: .max)))
+        #expect(!packet.isEmpty, "encoding \(encoding)")
+      }
+    }
   }
 
   @Test("mouse-mode events follow control order independently of chunking")

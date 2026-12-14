@@ -58,8 +58,9 @@ for input bindings, protocol subsets, limits and custom-session integration.
 
 ## Development
 
-Use `swiftly run swift test` or `Scripts/native_gate.sh`. Native gates run the
-suite and verify the public API baseline. See [docs](docs/README.md) for the
+Use `swiftly run swift test --no-parallel` or `Scripts/native_gate.sh`. The native
+gate tests the locked dependencies, verifies the public API baseline and
+runs the suite again with a fresh SwiftTerm resolution in a temporary copy. See [docs](docs/README.md) for the
 module boundary and development commands. SwiftTUI organization integration
 uses a temporary dependency overlay. This branch uses public HTTPS URLs.
 

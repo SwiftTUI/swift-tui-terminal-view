@@ -219,7 +219,11 @@ public actor TerminalEmulator {
   }
 
   public func send(mouse: TerminalEmulatorMouse) -> [UInt8] {
-    let pixel = Self.pixelPosition(of: mouse.cell)
+    // SwiftTerm adds 33 for UTF-8 and 1 for SGR and URXVT. Leave
+    // room for either offset and never send a negative byte.
+    let x = min(max(mouse.cell.x, 0), Int.max - 33)
+    let y = min(max(mouse.cell.y, 0), Int.max - 33)
+    let pixel = Self.pixelPosition(of: CellPoint(x: x, y: y))
     switch mouse.kind {
     case .cancelled:
       // Terminal mouse protocols have no cancellation packet. In particular,
@@ -228,32 +232,32 @@ public actor TerminalEmulator {
     case .down(let button):
       terminal.sendEvent(
         buttonFlags: buttonFlags(for: button, release: false, modifiers: mouse.modifiers),
-        x: mouse.cell.x,
-        y: mouse.cell.y,
+        x: x,
+        y: y,
         pixelX: pixel.x,
         pixelY: pixel.y
       )
     case .up(let button):
       terminal.sendEvent(
         buttonFlags: buttonFlags(for: button, release: true, modifiers: mouse.modifiers),
-        x: mouse.cell.x,
-        y: mouse.cell.y,
+        x: x,
+        y: y,
         pixelX: pixel.x,
         pixelY: pixel.y
       )
     case .dragged(let button):
       terminal.sendMotion(
         buttonFlags: buttonFlags(for: button, release: false, modifiers: mouse.modifiers),
-        x: mouse.cell.x,
-        y: mouse.cell.y,
+        x: x,
+        y: y,
         pixelX: pixel.x,
         pixelY: pixel.y
       )
     case .moved:
       terminal.sendMotion(
         buttonFlags: buttonFlags(for: .primary, release: true, modifiers: mouse.modifiers),
-        x: mouse.cell.x,
-        y: mouse.cell.y,
+        x: x,
+        y: y,
         pixelX: pixel.x,
         pixelY: pixel.y
       )
@@ -264,8 +268,8 @@ public actor TerminalEmulator {
       let button = scrollButton(deltaX: deltaX, deltaY: deltaY)
       terminal.sendEvent(
         buttonFlags: buttonFlags(for: button, release: false, modifiers: mouse.modifiers),
-        x: mouse.cell.x,
-        y: mouse.cell.y,
+        x: x,
+        y: y,
         pixelX: pixel.x,
         pixelY: pixel.y
       )
@@ -280,7 +284,8 @@ public actor TerminalEmulator {
   private static func pixelPosition(of cell: CellPoint) -> (x: Int, y: Int) {
     func scaled(_ value: Int, by size: Int) -> Int {
       let (product, overflow) = value.multipliedReportingOverflow(by: size)
-      return overflow ? (value < 0 ? .min : .max) : product
+      // SwiftTerm converts these zero-based inputs to one-based coordinates.
+      return overflow ? .max - 1 : min(product, .max - 1)
     }
     let size = TerminalGraphicsStore.virtualCell
     return (scaled(cell.x, by: size.width), scaled(cell.y, by: size.height))
@@ -355,7 +360,7 @@ public actor TerminalEmulator {
   /// selects 8-bit replies (S8C1T or DECSCL). The probe returns what follows the
   /// introducer, so a change of reply controls alone is not a change of encoding. A press
   /// at cell (199, 0) and pixel (0, 0) tells all five apart: X10 `M` with one byte per
-  /// coordinate, UTF-8 with two for this column, SGR `<0;200;1M`, SGR-Pixels `<0;0;0M` and
+  /// coordinate, UTF-8 with two for this column, SGR `<0;200;1M`, SGR-Pixels `<0;1;1M` and
   /// URXVT `32;200;1M`. The report is captured, never published.
   private static func mouseEncodingReport(
     of terminal: Terminal, delegate: EmulatorDelegate

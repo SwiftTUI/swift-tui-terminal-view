@@ -228,7 +228,13 @@ through a control that publishes one of them. Ignore `.sgr`, and do not treat
 `send(mouse:)` writes each packet in the child's current encoding, so hosts do
 not track encodings. SGR-Pixels (1016) reports the top-left pixel of the
 event's cell in the 8×16 virtual cell that pixel-size reports describe,
-counted from 0 at the pane's top left. `send(mouse:)` does not consult
+counted from (1, 1) at the pane's top left. For a zero-based cell `(x, y)`,
+the child receives `(8 * x + 1, 16 * y + 1)`. For example, cell (4, 2)
+reports pixel (33, 33). Inputs below zero map to zero. Cell coordinates
+are capped at `Int.max - 33` before encoding, and one-based pixel reports
+saturate at `Int.max`.
+
+`send(mouse:)` does not consult
 tracking, so the host should forward nothing while tracking is off, presses for
 `.x10`, presses and releases for `.button`, and presses, releases and all motion
 for `.anyEvent`. `.button` does not say whether the child also requested motion

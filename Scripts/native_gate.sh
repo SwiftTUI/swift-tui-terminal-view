@@ -31,3 +31,16 @@ run_swift() {
 run_swift test --no-parallel
 
 Scripts/check_public_api_baseline.sh
+
+# A consumer resolves SwiftTerm independently of this package's lock.
+# Keep relative dependency paths valid, and leave the checkout untouched.
+(
+  fresh="$(mktemp -d "$repo_root/../.swiftterm-resolution.XXXXXXXX")"
+  trap 'rm -rf "$fresh"' EXIT
+  cp -R Package.swift Sources Tests "$fresh/"
+  if [[ -f Package.resolved ]]; then
+    cp Package.resolved "$fresh/"
+  fi
+  run_swift package --package-path "$fresh" update swiftterm
+  run_swift test --package-path "$fresh" --no-parallel
+)
