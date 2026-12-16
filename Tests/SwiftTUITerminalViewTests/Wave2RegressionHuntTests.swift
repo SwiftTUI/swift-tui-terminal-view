@@ -273,7 +273,7 @@ private func highlightedStyle(after prefix: String) async -> ResolvedTextStyle? 
   return selection.highlightedGrid.cells[0][0].style
 }
 
-/// The colour a terminal (SGR 7) and the SwiftUI host draw behind the glyph.
+/// The background colour after a terminal applies reverse video (SGR 7).
 private func presentedBackground(_ style: ResolvedTextStyle?) -> Color? {
   style?.emphasis.contains(.reverse) == true ? style?.foregroundColor : style?.backgroundColor
 }
