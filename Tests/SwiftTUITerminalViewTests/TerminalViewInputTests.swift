@@ -63,6 +63,8 @@ struct TerminalViewInputTests {
     let keyPresses = [
       KeyPress(.character("x")),
       KeyPress(.pageDown),
+      KeyPress(.character("s"), modifiers: [.command, .ctrl, .shift]),
+      KeyPress(.arrowLeft, modifiers: [.command, .meta, .hyper]),
       KeyPress(.character("c"), modifiers: [.ctrl, .alt, .shift]),
     ]
 
@@ -79,6 +81,8 @@ struct TerminalViewInputTests {
         == Set([
           TerminalEmulatorKey(code: .character("x")),
           TerminalEmulatorKey(code: .pageDown),
+          TerminalEmulatorKey(code: .character("s"), modifiers: [.command, .control, .shift]),
+          TerminalEmulatorKey(code: .arrowLeft, modifiers: [.command, .meta, .hyper]),
           TerminalEmulatorKey(
             code: .character("c"),
             modifiers: [.control, .option, .shift]

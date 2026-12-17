@@ -145,14 +145,26 @@ initializer when the terminal pane owns the response locally.
 
 ## Keyboard, selection, and history
 
-Legacy encoding preserves Control-C/D, Control punctuation and space, Option
-prefixes, shifted Tab, modified navigation and F1–F12, application-cursor mode,
-Unicode text, and bracketed paste. Kitty keyboard negotiation uses the backend's
-per-buffer flag stack. Supported flags are 1 (disambiguation), 8 (all supplied
-keys), and 16 (associated text); queries report only these bits. The host key API
-does not supply release/repeat phases or alternate layout codes, so flags 2 and
-4 are not advertised. A host interceptor runs before selection/history handling
-and before terminal encoding. Focused input reaches only its owning pane.
+A host interceptor runs before selection and history handling, then the owning
+pane encodes keys for its child process. Each child has separate
+[Kitty keyboard](https://sw.kovidgoyal.net/kitty/keyboard-protocol/) flag stacks
+for the normal and alternate screens. The outer terminal's keyboard mode does
+not enable a mode in the child. A child can query with `CSI ? u`, push
+`CSI > 5 u`, query again, and pop with `CSI < u` on that screen. A terminal
+reset clears the stacks.
+
+The emulator reports flag 1 for disambiguation, 4 for alternate keys, 8 for all
+supplied keys, and 16 for associated text. It preserves Command (Super), Hyper,
+Meta, held combinations, lock bits and supplied layout alternatives. Each
+press or repeat is a single event. The host omits releases, so the emulator
+leaves event-type flag 2 clear. With flags 1 and 4, Command+Left encodes as
+`CSI 1;9D` and Shift+Return as `CSI 13;2u`. Unmodified text still uses UTF-8.
+
+Classic mode handles Control-C/D, Control punctuation and space, Option prefixes,
+shifted Tab, modified navigation and F1–F12, application-cursor mode, Unicode
+text, and bracketed paste. A chord without a safe classic encoding produces
+zero bytes. For example, Command+S cannot type a stray `s` into a shell.
+An app can intercept such keys with `keyRouting` before encoding.
 
 Click and drag to select visible text. Control-Shift-S enters explicit keyboard
 selection, arrows extend it, Home/End move to row edges, Enter or Control-C copies,

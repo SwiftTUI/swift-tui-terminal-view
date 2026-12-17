@@ -30,10 +30,35 @@ public struct TerminalEmulatorKey: Sendable, Equatable, Hashable {
     public static let control = Modifiers(rawValue: 1 << 0)
     public static let option = Modifiers(rawValue: 1 << 1)
     public static let shift = Modifiers(rawValue: 1 << 2)
+    /// The Command key, also called Super on other keyboards.
+    public static let command = Modifiers(rawValue: 1 << 3)
+    /// An alias for Command on keyboards labelled Super.
+    public static let superKey = command
+    /// The Kitty Hyper modifier.
+    public static let hyper = Modifiers(rawValue: 1 << 4)
+    /// The Kitty Meta modifier, distinct from Option and Super.
+    public static let meta = Modifiers(rawValue: 1 << 5)
+
+    fileprivate static let legacy: Self = [.control, .option, .shift]
+    fileprivate static let enhanced: Self = [.command, .hyper, .meta]
   }
 
-  public var code: Code
-  public var modifiers: Modifiers
+  private struct Layout: Sendable, Hashable {
+    var shifted: UInt32?
+    var base: UInt32?
+    var committed: String?
+    var locks = 0
+  }
+
+  // A caller can repurpose a key before sending it. Never send the
+  // original key's text or alternate codes after changing its identity.
+  private var layout = Layout()
+  public var code: Code {
+    didSet { if code != oldValue { layout = Layout() } }
+  }
+  public var modifiers: Modifiers {
+    didSet { if modifiers != oldValue { layout = Layout() } }
+  }
 
   public init(code: Code, modifiers: Modifiers = []) {
     self.code = code
@@ -48,79 +73,129 @@ public struct TerminalEmulatorKey: Sendable, Equatable, Hashable {
   }
 
   public init?(keyPress: KeyPress) {
-    guard let code = Code(event: keyPress.key) else {
+    let supported: EventModifiers = [.ctrl, .alt, .shift, .command, .hyper, .meta]
+    guard keyPress.modifiers.isSubset(of: supported), let code = Code(event: keyPress.key) else {
       return nil
     }
     self.init(
       code: code,
       modifiers: Modifiers(eventModifiers: keyPress.modifiers)
     )
+    layout.shifted = Self.scalar(keyPress.shiftedKey)
+    layout.base = Self.scalar(keyPress.baseKey)
+    layout.committed = keyPress.committedText
+    layout.locks = (keyPress.capsLock ? 64 : 0) | (keyPress.numLock ? 128 : 0)
   }
 
-  /// Legacy text uses the character supplied by the host (already keyboard-layout resolved).
+  private static func scalar(_ key: Key?) -> UInt32? {
+    if key == .space { return 32 }
+    guard case .character(let character) = key, character.unicodeScalars.count == 1 else {
+      return nil
+    }
+    return character.unicodeScalars.first?.value
+  }
+
+  /// Encodes a key for a classic terminal or returns an empty array if
+  /// its modifiers cannot be represented safely on this connection.
   public var legacyByteSequence: [UInt8] {
     legacyBytes(applicationCursor: false)
   }
 
   func legacyBytes(applicationCursor: Bool) -> [UInt8] {
+    guard modifiers.isSubset(of: .legacy) else { return [] }
     let alt: [UInt8] = modifiers.contains(.option) ? [0x1B] : []
     switch code {
     case .character(let character):
-      if modifiers.contains(.control), character.unicodeScalars.count == 1,
-        let scalar = character.unicodeScalars.first,
-        let control = Self.controlByte(scalar.value)
-      {
+      // The host may explicitly commit Option or AltGr text.
+      if let text = layout.committed { return Array(text.utf8) }
+      if modifiers.contains(.control) {
+        guard !modifiers.contains(.shift), character.unicodeScalars.count == 1,
+          let scalar = character.unicodeScalars.first,
+          let control = Self.controlByte(scalar.value)
+        else { return [] }
         return alt + [control]
       }
-      return alt + Array(String(character).utf8)
-    case .enter: return alt + [13]
-    case .escape: return alt + [27]
-    case .backspace: return alt + [modifiers.contains(.control) ? 8 : 127]
-    case .tab: return alt + (modifiers.contains(.shift) ? Array("\u{1B}[Z".utf8) : [9])
+      return alt + Array(typedCharacter(character).utf8)
+    case .enter, .escape:
+      guard modifiers.isSubset(of: .option) else { return [] }
+      return alt + [code == .enter ? 13 : 27]
+    case .backspace:
+      guard !modifiers.contains(.shift) else { return [] }
+      return alt + [modifiers.contains(.control) ? 8 : 127]
+    case .tab:
+      guard !modifiers.contains(.control) else { return [] }
+      return alt + (modifiers.contains(.shift) ? Array("\u{1B}[Z".utf8) : [9])
     default:
       return functionalBytes(kitty: false, applicationCursor: applicationCursor)
     }
   }
 
-  // Only flags for information the public KeyPress contract can provide are negotiated:
-  // disambiguation, all supplied keys, and associated Unicode text. No event phases or alternates.
-  static let supportedKeyboardFlags = 1 | 8 | 16
+  private func typedCharacter(_ character: Character) -> String {
+    if modifiers.contains(.shift), let shifted = layout.shifted, let scalar = UnicodeScalar(shifted)
+    {
+      return String(scalar)
+    }
+    return String(character)
+  }
+
+  // Presses and repeats arrive as independent events. Never advertise
+  // event-type reporting because KeyPress intentionally omits releases.
+  static let supportedKeyboardFlags = 1 | 4 | 8 | 16
 
   func kittyBytes(flags: Int, applicationCursor: Bool) -> [UInt8] {
+    guard modifiers.isSubset(of: Modifiers.legacy.union(.enhanced)) else { return [] }
     let allKeys = flags & 8 != 0
     let disambiguate = flags & 1 != 0 || allKeys
     guard disambiguate else { return legacyBytes(applicationCursor: applicationCursor) }
     switch code {
     case .character(let character):
-      guard allKeys || !modifiers.intersection([.control, .option]).isEmpty else {
-        return Array(String(character).utf8)
+      let producesText =
+        modifiers.isSubset(of: .shift)
+        || (layout.committed != nil && modifiers.isSubset(of: .legacy))
+      let text = layout.committed ?? typedCharacter(character)
+      if producesText && !allKeys { return Array(text.utf8) }
+      guard let first = character.unicodeScalars.first else { return [] }
+      if allKeys && flags & 16 != 0 && producesText {
+        return csiU(first.value, flags: flags, text: text.unicodeScalars.map(\.value))
       }
-      let scalars = String(character).unicodeScalars.map(\.value)
-      if allKeys && flags & 16 != 0 && modifiers.intersection([.control, .option]).isEmpty {
-        guard let first = scalars.first else { return [] }
-        return csiU(first, text: scalars)
+      if character.unicodeScalars.count > 1 {
+        // A grapheme without one physical key must not become a series
+        // of independent modified shortcuts.
+        guard producesText else { return [] }
+        return text.unicodeScalars.flatMap { csiU($0.value) }
       }
-      return scalars.flatMap { csiU($0) }
+      return csiU(first.value, flags: flags)
     case .escape: return csiU(27)
-    case .enter: return allKeys ? csiU(13) : legacyBytes(applicationCursor: false)
-    case .backspace: return allKeys ? csiU(127) : legacyBytes(applicationCursor: false)
-    case .tab:
-      return allKeys ? csiU(9) : legacyBytes(applicationCursor: false)
+    case .enter, .backspace, .tab:
+      if !allKeys && (modifiers.isEmpty || (code == .tab && modifiers == .shift)) {
+        return legacyBytes(applicationCursor: false)
+      }
+      return csiU(code == .enter ? 13 : code == .backspace ? 127 : 9)
     default:
       return functionalBytes(kitty: true, applicationCursor: false)
     }
   }
 
-  private var wireModifiers: Int {
-    1 + (modifiers.contains(.shift) ? 1 : 0)
-      + (modifiers.contains(.option) ? 2 : 0)
-      + (modifiers.contains(.control) ? 4 : 0)
+  private func wireModifiers(kitty: Bool) -> Int {
+    var mask = kitty ? layout.locks : 0
+    if modifiers.contains(.shift) { mask |= 1 }
+    if modifiers.contains(.option) { mask |= 2 }
+    if modifiers.contains(.control) { mask |= 4 }
+    if modifiers.contains(.command) { mask |= 8 }
+    if modifiers.contains(.hyper) { mask |= 16 }
+    if modifiers.contains(.meta) { mask |= 32 }
+    return mask + 1
   }
 
-  private func csiU(_ scalar: UInt32, text: [UInt32] = []) -> [UInt8] {
-    // ASCII letters use their unshifted identity; no keyboard-layout alternatives are invented.
+  private func csiU(_ scalar: UInt32, flags: Int = 0, text: [UInt32] = []) -> [UInt8] {
+    let wireModifiers = wireModifiers(kitty: true)
     let code = modifiers.contains(.shift) && (65...90).contains(scalar) ? scalar + 32 : scalar
     var body = String(code)
+    if flags & 4 != 0 {
+      let shifted = modifiers.contains(.shift) ? layout.shifted : nil
+      if let shifted { body += ":\(shifted)" }
+      if let base = layout.base { body += (shifted == nil ? "::" : ":") + String(base) }
+    }
     if wireModifiers != 1 { body += ";\(wireModifiers)" }
     if !text.isEmpty {
       body += (wireModifiers == 1 ? ";;" : ";") + text.map(String.init).joined(separator: ":")
@@ -129,6 +204,7 @@ public struct TerminalEmulatorKey: Sendable, Equatable, Hashable {
   }
 
   private func functionalBytes(kitty: Bool, applicationCursor: Bool) -> [UInt8] {
+    let wireModifiers = wireModifiers(kitty: kitty)
     let letter: String?
     switch code {
     case .arrowUp: letter = "A"
@@ -236,6 +312,9 @@ extension TerminalEmulatorKey.Modifiers {
     if eventModifiers.contains(.shift) {
       modifiers.insert(.shift)
     }
+    if eventModifiers.contains(.command) { modifiers.insert(.command) }
+    if eventModifiers.contains(.hyper) { modifiers.insert(.hyper) }
+    if eventModifiers.contains(.meta) { modifiers.insert(.meta) }
     self = modifiers
   }
 }

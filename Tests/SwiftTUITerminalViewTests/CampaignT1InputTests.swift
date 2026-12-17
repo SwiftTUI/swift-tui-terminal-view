@@ -73,7 +73,7 @@ struct CampaignT1InputTests {
       #expect(await emulator.encode(key: .init(code: .arrowLeft)) == bytes("\u{1B}[D"))
     case 41:
       let events = await emulator.feed(bytes("\u{1B}[>6u\u{1B}[?u"))
-      #expect(events.contains(.clientReply(bytes("\u{1B}[?0u"))))
+      #expect(events.contains(.clientReply(bytes("\u{1B}[?4u"))))
       #expect(await emulator.encode(key: controlC) == [3])
     case 42:
       _ = await emulator.feed(bytes("\u{1B}[>25u"))

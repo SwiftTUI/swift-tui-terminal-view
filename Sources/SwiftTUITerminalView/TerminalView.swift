@@ -193,7 +193,7 @@ private struct TerminalViewContent<Session: TerminalSession, Focus: Hashable>: V
     handlers: TerminalEventHandlers
   ) -> KeyPressResult {
     guard keyRouting(key) == .forwardToChild else { return .handled }
-    if key.modifiers.contains([.ctrl, .shift]),
+    if key.modifiers == [.ctrl, .shift],
       key.key == .character("s") || key.key == .character("S")
     {
       selection = TerminalTextSelection(snapshot: frame, anchor: .zero)
@@ -201,11 +201,11 @@ private struct TerminalViewContent<Session: TerminalSession, Focus: Hashable>: V
     }
     if var selected = selection {
       switch key.key {
-      case .escape: selection = nil
-      case .return:
+      case .escape where key.modifiers.isEmpty: selection = nil
+      case .return where key.modifiers.isEmpty:
         let copied = clipboard(selected.text)
         handlers.copyCompleted?(copied)
-      case .character(let c) where (c == "c" || c == "C") && key.modifiers.contains(.ctrl):
+      case .character(let c) where (c == "c" || c == "C") && key.modifiers == .ctrl:
         let copied = clipboard(selected.text)
         handlers.copyCompleted?(copied)
       case .arrowLeft:
@@ -231,7 +231,7 @@ private struct TerminalViewContent<Session: TerminalSession, Focus: Hashable>: V
       return .handled
     }
     if !frame.isFollowingOutput
-      || key.modifiers.contains(.shift) && (key.key == .pageUp || key.key == .pageDown)
+      || key.modifiers == .shift && (key.key == .pageUp || key.key == .pageDown)
     {
       switch key.key {
       case .escape, .end:

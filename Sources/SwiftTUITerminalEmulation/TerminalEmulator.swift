@@ -610,12 +610,12 @@ private final class EmulatorDelegate: TerminalDelegate {
     }
     // SwiftTerm owns the incremental parser and the per-buffer negotiation stacks.
     // Mask its query response to the information this host-facing key API supplies.
-    let response = String(decoding: data, as: UTF8.self)
-    if response.hasPrefix("\u{1B}[?"), response.hasSuffix("u"),
-      let flags = Int(response.dropFirst(3).dropLast())
+    let prefix: [UInt8] = data.first == 0x9B ? [0x9B, 0x3F] : [0x1B, 0x5B, 0x3F]
+    if data.starts(with: prefix), data.last == 0x75,
+      let flags = Int(String(decoding: data.dropFirst(prefix.count).dropLast(), as: UTF8.self))
     {
       let supported = flags & TerminalEmulatorKey.supportedKeyboardFlags
-      events.append(.clientReply(Array("\u{1B}[?\(supported)u".utf8)))
+      events.append(.clientReply(prefix + String(supported).utf8 + [0x75]))
     } else {
       events.append(.clientReply(Array(data)))
     }
