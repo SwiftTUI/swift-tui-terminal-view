@@ -3,8 +3,8 @@
 ## Add the package
 
 ```swift
-.package(url: "https://github.com/SwiftTUI/swift-tui.git", .upToNextMajor(from: "0.21.0")),
-.package(url: "https://github.com/SwiftTUI/swift-tui-terminal-view.git", .upToNextMajor(from: "0.22.0")),
+.package(url: "https://github.com/SwiftTUI/swift-tui.git", exact: "1.0.0-alpha.1"),
+.package(url: "https://github.com/SwiftTUI/swift-tui-terminal-view.git", exact: "1.0.0-alpha.1"),
 ```
 
 Add `.product(name: "SwiftTUITerminalView", package: "swift-tui-terminal-view")`

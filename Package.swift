@@ -23,7 +23,7 @@ let package = Package(
     .library(name: "SwiftTUITerminalView", targets: ["SwiftTUITerminalView"])
   ],
   dependencies: [
-    .package(url: "https://github.com/SwiftTUI/swift-tui.git", branch: "1.0.0-dev"),
+    .package(url: "https://github.com/SwiftTUI/swift-tui-core.git", exact: "1.0.0-alpha.2"),
     .package(url: "https://github.com/migueldeicaza/SwiftTerm.git", from: "1.99.0"),
     .package(url: "https://github.com/swiftlang/swift-docc-plugin.git", from: "1.5.0"),
   ],
@@ -31,7 +31,7 @@ let package = Package(
     .target(
       name: "SwiftTUITerminalEmulation",
       dependencies: [
-        .product(name: "SwiftTUIRuntime", package: "swift-tui"),
+        .product(name: "SwiftTUIRuntime", package: "swift-tui-core"),
         .product(name: "SwiftTerm", package: "SwiftTerm"),
       ],
       swiftSettings: swiftSettings()
@@ -39,8 +39,8 @@ let package = Package(
     .target(
       name: "SwiftTUITerminalView",
       dependencies: [
-        .product(name: "SwiftTUIRuntime", package: "swift-tui"),
-        .product(name: "SwiftTUIPTYPrimitives", package: "swift-tui"),
+        .product(name: "SwiftTUIRuntime", package: "swift-tui-core"),
+        .product(name: "SwiftTUIPTYPrimitives", package: "swift-tui-core"),
         "SwiftTUITerminalEmulation",
       ],
       swiftSettings: swiftSettings()
@@ -49,8 +49,8 @@ let package = Package(
       name: "SwiftTUITerminalViewTests",
       dependencies: [
         "SwiftTUITerminalView",
-        .product(name: "SwiftTUITestSupport", package: "swift-tui"),
-        .product(name: "SwiftTUIRuntime", package: "swift-tui"),
+        .product(name: "SwiftTUITestSupport", package: "swift-tui-core"),
+        .product(name: "SwiftTUIRuntime", package: "swift-tui-core"),
       ],
       swiftSettings: swiftSettings()
     ),

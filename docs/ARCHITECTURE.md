@@ -68,5 +68,5 @@ View tests use the `ContractTestRenderer` / `ContractTestContext` adapter over
 It returns committed raster/semantic snapshots and accepts identity, environment
 and invalidation inputs. Private phase trees and graph mutation are outside the
 contract. Diagnostic counts are instrumentation, not fixed performance promises.
-The native manifest selects the public `1.0.0-dev` branch of `swift-tui` over
+The native manifest selects the public `1.0.0-alpha.2` tag of `swift-tui-core` over
 HTTPS. No coordination checkout or compile-time flag is needed.
