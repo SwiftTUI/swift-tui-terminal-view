@@ -1,6 +1,6 @@
 # SwiftTUI Terminal View
 
-[![SwiftTUI](https://img.shields.io/badge/status-1.0.0--alpha.1-DAA520)](https://github.com/SwiftTUI/swift-tui)
+[![SwiftTUI](https://img.shields.io/badge/status-1.0.0--alpha.2-DAA520)](https://github.com/SwiftTUI/swift-tui)
 
 Embed terminal programs inside SwiftTUI views. `SwiftTUITerminalView` provides
 `TerminalView`, `TerminalProcessSession`, the `TerminalSession` protocol, and
@@ -12,8 +12,8 @@ WASI are not supported.
 Pin both packages exactly while the 1.0.0 alpha API is changing.
 
 ```swift
-.package(url: "https://github.com/SwiftTUI/swift-tui.git", exact: "1.0.0-alpha.1"),
-.package(url: "https://github.com/SwiftTUI/swift-tui-terminal-view.git", exact: "1.0.0-alpha.1"),
+.package(url: "https://github.com/SwiftTUI/swift-tui.git", exact: "1.0.0-alpha.2"),
+.package(url: "https://github.com/SwiftTUI/swift-tui-terminal-view.git", exact: "1.0.0-alpha.2"),
 ```
 
 Add `.product(name: "SwiftTUITerminalView", package: "swift-tui-terminal-view")`

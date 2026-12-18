@@ -145,9 +145,13 @@ jobs:
     # The probe decides whether this revision needs macOS verification.
     needs: changes
     if: needs.changes.outputs.changed == 'true'
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 45
     steps:
+      - name: Verify macOS 26 runtime
+        run: |
+          sw_vers
+          test "$(sw_vers -productVersion | cut -d. -f1)" = 26
       - name: Checkout
         uses: actions/checkout@v7
 
