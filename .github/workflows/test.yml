@@ -145,7 +145,7 @@ jobs:
     # The probe decides whether this revision needs macOS verification.
     needs: changes
     if: needs.changes.outputs.changed == 'true'
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 45
     steps:
       - name: Checkout
