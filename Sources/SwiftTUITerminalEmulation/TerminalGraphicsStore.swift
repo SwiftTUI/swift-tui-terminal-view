@@ -1,5 +1,10 @@
-import Foundation
 import SwiftTUIRuntime
+
+#if os(Linux)
+  import FoundationEssentials
+#else
+  import Foundation
+#endif
 
 struct TerminalGraphicsStore {
   private struct Asset {

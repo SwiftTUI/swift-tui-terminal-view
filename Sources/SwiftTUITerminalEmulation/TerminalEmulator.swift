@@ -1,6 +1,11 @@
-import Foundation
 public import SwiftTUIRuntime
 @unsafe @preconcurrency import SwiftTerm
+
+#if os(Linux)
+  import FoundationEssentials
+#else
+  import Foundation
+#endif
 
 public actor TerminalEmulator {
   private let terminal: Terminal

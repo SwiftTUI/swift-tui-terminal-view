@@ -1,4 +1,8 @@
-import Foundation
+#if os(Linux)
+  import FoundationEssentials
+#else
+  import Foundation
+#endif
 
 public struct TerminalNotificationID: Sendable, Equatable, Hashable {
   public let session: String
