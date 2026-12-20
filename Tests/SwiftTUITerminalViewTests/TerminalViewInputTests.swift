@@ -1,4 +1,4 @@
-import SwiftTUIRuntime
+@_spi(Testing) import SwiftTUIRuntime
 @_spi(Testing) import SwiftTUITestSupport
 import Synchronization
 import Testing
@@ -265,21 +265,21 @@ private func makeTerminalViewRunLoop<Content: View>(
     focusTracker: harness.focusTracker,
     proposal: ProposedSize(width: 20, height: 4),
     exitKeyBindings: .none,
-    viewBuilder: { _, _ in
-      Panel(id: "input-root") { terminalView }
-        .keyCommand("Test input barrier", key: .functionKey(99), modifiers: []) {
-          harness.barriers += 1
-          harness.barrierSignal.notify()
-        }
-    }
+    viewBuilder: { _, _ in terminalView }
   )
+  runLoop.installKeyCommands {
+    KeyCommand("Test input barrier", key: .functionKey(99), modifiers: []) {
+      harness.barriers += 1
+      harness.barrierSignal.notify()
+    }
+  }
   harness.task = Task { _ = try await runLoop.run() }
   let host = harness.host
   await host.frameSignal.wait { host.frames > 0 }
   return harness
 }
 
-/// Drives the public input stream. A scoped command acknowledges each batch
+/// Drives the public input stream. A scene command acknowledges each batch
 /// before assertions, without exposing the runtime's private dispatch methods.
 @MainActor
 private final class TerminalViewInputHarness {
