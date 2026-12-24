@@ -23,7 +23,7 @@ let package = Package(
     .library(name: "SwiftTUITerminalView", targets: ["SwiftTUITerminalView"])
   ],
   dependencies: [
-    .package(url: "https://github.com/SwiftTUI/swift-tui-core.git", exact: "1.0.0-alpha.7"),
+    .package(url: "https://github.com/SwiftTUI/swift-tui-core.git", exact: "1.0.0-alpha.8"),
     .package(url: "https://github.com/migueldeicaza/SwiftTerm.git", from: "1.99.0"),
     .package(url: "https://github.com/swiftlang/swift-docc-plugin.git", from: "1.5.0"),
   ],

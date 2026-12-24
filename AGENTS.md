@@ -8,7 +8,7 @@ after code changes; update `docs/.public-api-baseline.txt` with
 `SwiftTUITerminalView` composes the public `SwiftTUIRuntime` view surface and
 consumes `SwiftTUIPTYPrimitives`. `SwiftTUITerminalEmulation` is the only target
 that imports SwiftTerm. Do not use package-internal framework APIs or add an SPI
-for this package. The manifest uses the public `1.0.0-alpha.7` tag of
+for this package. The manifest uses the public `1.0.0-alpha.8` tag of
 `swift-tui-core` over HTTPS. Localization belongs to the coordination overlay.
 
 Keep two-space indentation and the checked-in Swift formatting and strict
