@@ -9,12 +9,12 @@ WASI are not supported.
 
 ## Install
 
-Terminal View 1.0.0-alpha.10 selects Core `1.0.0-alpha.11`. Pin both packages
+Terminal View 1.0.0-alpha.11 selects Core `1.0.0-alpha.12`. Pin both packages
 exactly while the 1.0.0 alpha API is changing.
 
 ```swift
-.package(url: "https://github.com/SwiftTUI/swift-tui.git", exact: "1.0.0-alpha.10"),
-.package(url: "https://github.com/SwiftTUI/swift-tui-terminal-view.git", exact: "1.0.0-alpha.10"),
+.package(url: "https://github.com/SwiftTUI/swift-tui.git", exact: "1.0.0-alpha.11"),
+.package(url: "https://github.com/SwiftTUI/swift-tui-terminal-view.git", exact: "1.0.0-alpha.11"),
 ```
 
 Add `.product(name: "SwiftTUITerminalView", package: "swift-tui-terminal-view")`
